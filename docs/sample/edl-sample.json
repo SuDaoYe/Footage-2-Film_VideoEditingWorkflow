@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "最小验证样例",
+    "reason": "用于部署后自证链路：清点 → 接触表 → 抽帧 → EDL → 渲染 → 自检。素材由 core/scripts/make_sample.py 现造，不依赖任何真实素材。三条规律各验证一件事：图片素材能进时间线、转场 offset 算得对、中文文字能渲染。",
+    "canvas": { "width": 640, "height": 360 },
+    "fps": 25,
+    "loudness": { "target_i": -16.0, "target_tp": -1.5, "target_lra": 11.0 }
+  },
+
+  "assets": {
+    "a":  { "path": "clip-a-明亮.mp4",   "type": "video" },
+    "b":  { "path": "clip-b-前亮后暗.mp4", "type": "video" },
+    "im": { "path": "still-静态图.png",   "type": "image" }
+  },
+
+  "segments": [
+    {
+      "asset": "a", "source_start": 0.0, "duration": 5.0,
+      "reason": "开场：明亮素材。验证本地视频素材能正常取用。"
+    },
+    {
+      "asset": "b", "source_start": 0.0, "duration": 6.0,
+      "transition_in": { "type": "fade", "duration": 0.5 },
+      "reason": "第二段带 fade 转场。验证 xfade offset 计算（应为前段 5.0 − 0.5 = 4.5）。"
+    },
+    {
+      "asset": "im", "duration": 5.0,
+      "transition_in": { "type": "fadeblack", "duration": 0.5 },
+      "reason": "第三段是**图片**。验证图片素材能进时间线（Ken Burns 可另加），并验证转场 offset 累计（应为 5+6−0.5 − 0.5 = 10.0）。"
+    }
+  ],
+
+  "texts": [
+    {
+      "text": "最小验证样例",
+      "start": 0.5, "duration": 3.0,
+      "reason": "验证中文字体解析与 drawtext 渲染。若这里出现方块或报错，说明 FOOTAGE_FONT 没配好。",
+      "size": 40, "y": "0.44", "stroke": 3, "stroke_color": "black@0.7", "fade": 0.3
+    },
+    {
+      "text": "图片段 + 转场累计",
+      "start": 10.6, "duration": 2.4,
+      "reason": "标在图片段上（该段输出区间 10.0–15.0）。",
+      "size": 34, "y": "0.84", "stroke": 3, "stroke_color": "black@0.7", "fade": 0.3
+    }
+  ]
+}

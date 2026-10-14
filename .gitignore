@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# 工作产物
+_tmp/
+.footage-work/
+_selfcheck/
+转写/
+成片/
+*.log
+
+# 模型（几百 MB，不入库）
+*.bin
+models/
+
+# 输出视频
+*.mp4
+*.mov
+*.mkv
+!docs/sample/*.mp4
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

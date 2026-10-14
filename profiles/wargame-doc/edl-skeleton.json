@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "meta": {
+    "_usage": "这是模板，不是可直接渲染的 EDL。所有 0.0 都要填成真实秒数、D:/DCIM/... 要换成真实素材路径。填完必须跑 `edl.py --check` 通过才可渲染。每段的 reason 和 cut_log 的 why 是给人复核用的，不能省。",
+    "title": "<序号N> · <战斗完整版 | 全流程完整版>",
+    "reason": "用户要求：<把用户原话抄在这里>。\n\n分段依据：<哪条素材是简报 / 战斗 / 复盘，以及怎么判定的（转写内容，不是文件名）>。\n战斗段范围：<素材> 的 <起>–<止>，依据是转写里的清场语：「<原文>」。\n\n★ 为什么战斗段内部不切：转写里有 N 段 ≥3s 无语音间隔，抽帧核对后全部有真实活动\n  —— <逐条列：x 秒看到什么>。红线 2：「没说话」≠「没交互」。",
+    "canvas": { "width": 1920, "height": 1080 },
+    "fps": 25,
+    "loudness": { "target_i": -16.0, "target_tp": -1.0, "target_lra": 11.0 },
+    "loudness_note": "机内音频削顶，两遍法 loudnorm；TP 设 -1.0 是因高波峰因数素材在 -1.5 会被真峰值卡住。"
+  },
+
+  "assets": {
+    "brief":   { "path": "D:/DCIM/.../DJI_..._0307_D.MP4", "type": "video" },
+    "fight":   { "path": "D:/DCIM/.../DJI_..._0308_D.MP4", "type": "video" },
+    "debrief": { "path": "D:/DCIM/.../DJI_..._0310_D.MP4", "type": "video" }
+  },
+
+  "segments": [
+    {
+      "asset": "brief", "source_start": 0.0, "duration": 0.0,
+      "reason": "第一幕 · 简报。整段不切——说话占比 80%+、零长间隔。内容：<场景设定、时限、交战规则>。"
+    },
+    {
+      "asset": "fight", "source_start": 0.0, "duration": 0.0,
+      "transition_in": { "type": "fadeblack", "duration": 0.6 },
+      "reason": "★ 战斗全程，一整段不切（<起>–<止>）。与《战斗完整版》同源同处理。\n含：<逐条列关键时刻与转写原文>。"
+    },
+    {
+      "asset": "debrief", "source_start": 0.0, "duration": 0.0,
+      "transition_in": { "type": "fadeblack", "duration": 0.6 },
+      "reason": "第三幕 · 复盘。整段不切——说话占比 60%+，是 AB 两队的战术检讨。"
+    }
+  ],
+
+  "texts": [
+    {
+      "text": "2026.10.06  ·  <序号N> 全流程",
+      "start": 0.6, "duration": 3.8,
+      "reason": "片头时间条",
+      "size": 44, "y": "0.86", "stroke": 4, "stroke_color": "black@0.7", "fade": 0.4
+    },
+    {
+      "text": "简报", "start": 5.0, "duration": 2.6,
+      "reason": "第一幕标题",
+      "size": 62, "y": "0.44", "stroke": 5, "stroke_color": "black@0.75", "fade": 0.4
+    },
+    {
+      "text": "战斗", "start": 0.0, "duration": 2.8,
+      "reason": "第二幕标题。起止 = 第二幕输出起点 + 转场时长 0.6 + 2.1。第二幕输出起点 = 第一幕时长 - 0.6。",
+      "size": 62, "y": "0.44", "stroke": 5, "stroke_color": "black@0.75", "fade": 0.4
+    },
+    {
+      "text": "复盘", "start": 0.0, "duration": 2.8,
+      "reason": "第三幕标题。起止 = 第三幕输出起点 + 0.6 + 2.1。第三幕输出起点 = 前两幕总长 - 1.2。",
+      "size": 62, "y": "0.44", "stroke": 5, "stroke_color": "black@0.75", "fade": 0.4
+    }
+  ],
+
+  "cut_log": [
+    {
+      "asset": "brief", "from": 0.0, "to": 0.0,
+      "why": "简报尾部（<时间>之后）。<理由：细节问答、优先级低于核心规则>。"
+    },
+    {
+      "asset": "fight", "from": 0.0, "to": 0.0,
+      "why": "片头集结区。接触表确认 <起>–<止> 是人群集结，非对抗。"
+    },
+    {
+      "asset": "fight", "from": 0.0, "to": 0.0,
+      "why": "★ 收队与检索（「<清场语原文>」起）。用户明确要求去掉检索。"
+    },
+    {
+      "asset": "debrief", "from": 0.0, "to": 0.0,
+      "why": "复盘尾部，已散场（「<散场语原文>」）。"
+    },
+    {
+      "asset": "-", "from": 0, "to": 0,
+      "why": "<未采用的素材编号> 未取：<逐条说明原因>。"
+    }
+  ],
+
+  "not_cut_but_flagged": {
+    "note": "<素材> 的对抗段内部有 N 段 ≥3s 无语音间隔。抽帧显示这些间隔里有真实活动，故全部保留。若用户看片后认为某段确属等待，可再指定剪除。",
+    "gaps_kept": [
+      { "from": 0.0, "to": 0.0 }
+    ]
+  },
+
+  "kept_unsure": [
+    { "from": 0.0, "to": 0.0, "why": "抽帧为<看到什么>，无人物。疑似废段，但证据不足，保守保留。" }
+  ],
+
+  "hallucination_note": {
+    "rates": { "0307": "3%", "0308": "24%", "0310": "13%" },
+    "pattern": "三批素材一致：战场 24–38%，室内 0–13%。可作为快速分场判据。",
+    "impact": "不过滤时幻觉会填满真实的无语音间隔，导致「无交互时段」完全测不出（序号2 首次分析得出 0 段，过滤后 16 段）。"
+  }
+}

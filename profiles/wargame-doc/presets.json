@@ -1,0 +1,72 @@
+{
+  "_note": "wargame-doc 片种的默认参数。这些值不是硬编码在脚本里的——它们只是写 EDL 时的起手值。render.py 只读 EDL，不读这个文件。实测依据见 PROFILE.md 与 redlines.md。",
+
+  "canvas": { "width": 1920, "height": 1080 },
+  "fps": 25,
+
+  "loudness": {
+    "target_i": -16.0,
+    "target_tp": -1.0,
+    "target_lra": 11.0,
+    "_why": "素材机内录音削顶、波峰因数实测 15.2 LU。target_tp 用 -1.0 而非 -1.5：在 -1.5 时真峰值上限会卡住平均响度，导致达不到 -16 LUFS。六条成片实测全部落在 -16.0 ~ -16.1 LUFS。"
+  },
+
+  "segment_defaults": {
+    "audio_fade": 0.03,
+    "_why": "红线 4：每个硬切点 30ms 音频淡化。实测把切点边界跳变从 1652 降到 31（-98.1%）。转场处不要重复加，acrossfade 自带曲线。"
+  },
+
+  "transitions": {
+    "act_break": { "type": "fadeblack", "duration": 0.6 },
+    "_why": "全流程版的幕间转场。战斗段本身用硬切进入，不加花哨转场（纪录片式）。"
+  },
+
+  "quality": {
+    "default": "medium",
+    "final": "high",
+    "_why": "h264_nvenc 比 libx264 快 5-10 倍。批量试排用 medium，定稿跑 high。硬件编码器并行会抢显存，默认串行。"
+  },
+
+  "text_defaults": {
+    "font_size_title": 62,
+    "font_size_meta": 44,
+    "y_title": "0.44",
+    "y_meta": "0.86",
+    "stroke": 5,
+    "stroke_meta": 4,
+    "stroke_color": "black@0.7",
+    "stroke_color_title": "black@0.75",
+    "fade": 0.4,
+    "_why": "y 必须是字符串。描边色必须带 alpha，纯黑在暗画面上会变成一块硬边。"
+  },
+
+  "scene_split": {
+    "hallucination_rate_onsite": 0.30,
+    "hallucination_rate_indoor": 0.05,
+    "_why": "实测战场 24-38%、室内 0-3%。转写跑完看幻觉率就能先粗分场，再用接触表确认。",
+    "min_gap_seconds": 4.0,
+    "_why": "转写无语音间隔的候选阈值。注意这只是候选——必须抽帧核对（红线 2）才能当无交互段剪掉。"
+  },
+
+  "exposure_thresholds": {
+    "good": 85.0,
+    "ok": 70.0,
+    "dark": 55.0,
+    "_why": "YAVG 判定档位。这几个值是在本项目自有素材上标定的，换素材应重新标定（红线 7）。实测相邻镜头亮度可差 3 倍以上，接触表上看不出来，量 YAVG 才知道。"
+  },
+
+  "versions": [
+    {
+      "id": "battle",
+      "title_suffix": "战斗完整版",
+      "acts": ["fight"],
+      "_measured_durations": { "序号1": 248.0, "序号2": 213.0, "序号3": 265.0 }
+    },
+    {
+      "id": "full",
+      "title_suffix": "全流程完整版",
+      "acts": ["brief", "fight", "debrief"],
+      "_measured_durations": { "序号1": 656.8, "序号2": 631.8, "序号3": 617.8 }
+    }
+  ]
+}

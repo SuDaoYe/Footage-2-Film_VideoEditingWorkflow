@@ -1,0 +1,14 @@
+# 统一行尾：仓库内一律 LF，检出到 Windows 也不转 CRLF，
+# 免得同一次渲染在不同机器上因为脚本行尾不同而出现奇怪的差异。
+* text=auto eol=lf
+
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+
+# 二进制，不做行尾转换
+*.mp4  binary
+*.mov  binary
+*.png  binary
+*.jpg  binary
+*.bin  binary
