@@ -29,6 +29,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -107,20 +108,33 @@ def extract_audio(ffmpeg: str, src: Path, dst: Path) -> bool:
 
 
 def transcribe_one(ffmpeg: str, wav: Path, tag: str, mdir: Path,
-                   model: str, lang: str, out: Path) -> Path | None:
-    """跑 whisper 滤镜。cwd 固定为模型目录，输入绝对、输出相对。"""
+                   model: str, lang: str, out: Path, use_gpu: bool = True) -> Path | None:
+    """跑 whisper 滤镜。cwd 固定为模型目录，输入绝对、输出相对。
+
+    ★ use_gpu 默认 True。实测（RTX 4060 / ggml-small / 60 秒音频）：
+         use_gpu=true   →   4.2 秒（约 14 倍实时）
+         use_gpu=false  → 152.5 秒（约 0.4 倍实时，比实时还慢）
+       **36 倍差距**。旧版这里写死 false，导致 2:30 的素材跑了 324 秒。
+       构建里没有 CUDA 时 whisper.cpp 会自己退回 CPU，加个失败回退更保险。
+    """
     dest_abs = out / f"{tag}.srt"
     if dest_abs.exists():
         return dest_abs
-    dest = f"{tag}.srt"
+    # ⚠️ 滤镜选项里**不能**出现中文文件名里的特殊字符：
+    #      `[` `]` 是滤镜图的引号/分组符，`:` 是选项分隔符。
+    #    例：素材名含「[文化阵地]」→
+    #      Error parsing filterchain '...destination=【文化阵地】 P1 [文化阵地]理论…
+    #    解法：滤镜里只写一个 ASCII 临时名，成功后再改名成真实 tag。
+    tmp_name = f"_ftf_{hashlib.md5(tag.encode('utf-8')).hexdigest()[:10]}.srt"
+    gpu_arg = "true" if use_gpu else "false"
     cmd = [ffmpeg, "-hide_banner", "-nostdin", "-y",
            "-i", str(wav.resolve()),                       # ★ 绝对化（cwd 会变）
            "-af", (f"whisper=model={model}:language={lang}"
-                   f":format=srt:destination={dest}:use_gpu=false"),
+                   f":format=srt:destination={tmp_name}:use_gpu={gpu_arg}"),
            "-f", "null", "-"]
     r = subprocess.run(cmd, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", cwd=str(mdir))
-    produced = mdir / dest
+    produced = mdir / tmp_name
     if produced.exists():
         dest_abs.write_bytes(produced.read_bytes())
         produced.unlink(missing_ok=True)
@@ -143,6 +157,8 @@ def main() -> int:
                     help="导出 txt 时套用 Whisper 幻觉过滤（去掉「字幕製作:」「謝謝大家」这类）")
     ap.add_argument("--merge-txt", default=None, metavar="NAME",
                     help="把每条文稿按文件名顺序合并成一个 txt，如 全片文稿")
+    ap.add_argument("--no-gpu", action="store_true",
+                    help="强制 CPU 转写（默认用 GPU；实测无 GPU 时慢 36 倍）")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
 
@@ -190,7 +206,12 @@ def main() -> int:
         mb = wav.stat().st_size / 1024 / 1024
         print(f"[{i}/{len(files)}] {tag}  ({mb:.1f} MB) 转写中…", flush=True)
         t0 = time.time()
-        srt = transcribe_one(ffmpeg, wav, tag, mdir, a.model, a.lang, out)
+        srt = transcribe_one(ffmpeg, wav, tag, mdir, a.model, a.lang, out,
+                             use_gpu=not a.no_gpu)
+        if srt is None and not a.no_gpu:      # GPU 不可用时退回 CPU，别让整批失败
+            print("      ↻ GPU 失败，退回 CPU 重试（会慢很多）", flush=True)
+            srt = transcribe_one(ffmpeg, wav, tag, mdir, a.model, a.lang, out,
+                                 use_gpu=False)
         el = time.time() - t0
         wav.unlink(missing_ok=True)          # 中间 wav 不留
         ok = srt is not None
