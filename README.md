@@ -99,7 +99,8 @@ footage-to-film/
 | `capabilities.py` | 运行时探测：ffmpeg / 编码器 / whisper 滤镜 / 字体 / 模型目录 |
 | `inventory.py` | 素材清点（时长、分辨率、帧率、音轨、码率） |
 | `exposure_scan.py` | 亮度扫描，判"前亮后暗""糊成一片"，用于选镜头 |
-| `transcribe.py` | whisper 转写 → `<tag>.srt` |
+| `transcribe_funasr.py` | **中文首选**：SenseVoice + VAD + 标点，CER 7.81%，句级时间码，直接出文稿 txt |
+| `transcribe.py` | 无 torch 依赖的备份：ffmpeg whisper 滤镜（多语种、可译英文） |
 | `analyze_transcript.py` | **幻觉过滤** + 无语音间隔统计（红线 1） |
 | `contact_sheet.py` | 全片接触表（带时间码），用于分段 |
 | `frame_check.py` | 指定时间点并排抽帧，用于**核对**候选间隔 |
@@ -109,6 +110,38 @@ footage-to-film/
 | `verify.py` | 成片自检（时长、流、响度、转场），退出码即结论；顺带抽出转场中点帧作证据 |
 | `seam_ab.py` | 切点爆音 A/B 实测（红线 4 的验证工具） |
 | `make_sample.py` | 生成最小验证素材（不需要任何真实素材） |
+
+### 转写走哪条链路
+
+中文素材**默认用 `transcribe_funasr.py`**。FunASR 官方历史评测（184 条中文长音频）：
+
+```
+SenseVoice-Small        7.81%      ← transcribe_funasr.py
+Fun-ASR-Nano            8.06%
+Paraformer-Large       10.18%
+Whisper-large-v3       20.02%      ← transcribe.py 用的是更小的 small，还低一档
+Whisper-large-v3-turbo 21.71%
+```
+
+实测 89 分钟中文讲座（11 条）：
+
+| 链路 | 耗时 | 质量 |
+|:---|:---|:---|
+| `transcribe.py`（whisper-small, GPU） | 5.9 分钟 | 「死磕」→「死科」、「庸俗」→「用俗」、专名与数字大量错 |
+| `transcribe.py`（whisper-small, CPU） | 约 3.2 小时 | 同上 |
+| `transcribe_funasr.py`（SenseVoice, GPU） | **1.7 分钟** | 专名、书名号、数字全对，带标点，一句一行 |
+
+`transcribe_funasr.py` 需要 `funasr` + `torch` + `modelscope`（约 2–3 GB）。
+装不上就是 `transcribe.py` 的场合——它只需要 ffmpeg full build。两条链路输出的
+SRT 格式一致，下游脚本通吃。
+
+```bash
+pip install funasr modelscope
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # 无显卡
+python core/scripts/transcribe_funasr.py <素材目录> --out 转写 --txt --clean --merge-txt 全部文稿
+```
+
+模型走 ModelScope 下载，可用 `MODELSCOPE_CACHE=<大盘路径>` 指到别的盘。
 
 ---
 

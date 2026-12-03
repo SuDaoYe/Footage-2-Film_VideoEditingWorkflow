@@ -74,13 +74,15 @@ python core/scripts/capabilities.py --json     # 机读
 ```bash
 python core/scripts/inventory.py <素材目录> --out 转写/inventory.json
 python core/scripts/exposure_scan.py <素材目录> --interval 8 --out 转写/exposure.json
-python core/scripts/transcribe.py <素材目录> --out 转写/
+python core/scripts/transcribe_funasr.py <素材目录> --out 转写/ --txt --clean   # 中文首选
 python core/scripts/analyze_transcript.py --dir 转写/ --durations "0308=1151.0,0310=220.8"
 ```
 
 - `inventory` = 每条的时长/分辨率/帧率/音轨/码率。
 - `exposure_scan` = 每条画面的亮度曲线（判"前亮后暗"这类事故）。单次解码走完，很快。
-- `transcribe` = whisper 转写，输出 `<tag>.srt`。
+- **转写有两条链路，中文默认用 `transcribe_funasr.py`**（SenseVoice，CER 7.81%）。
+  装不上 torch 时才退回 `transcribe.py`（ffmpeg whisper 滤镜，只依赖 ffmpeg）。
+  两条都输出 `<tag>.srt`，下游通吃；选型依据见 `core/references/02`。
 - **`analyze_transcript` = 幻觉过滤 + 无语音间隔统计**。这是红线 1 的执行者，别跳过。
   它输出的间隔只是**候选**，必须过阶段 2 才能当"无交互"剪掉。
 
